@@ -1,0 +1,14 @@
+{
+  "name": "wrestling-chronology-pc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal PC browser edition of Wrestling Chronology — chronological Internet Archive and YouTube wrestling library.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "GPL-3.0"
+}

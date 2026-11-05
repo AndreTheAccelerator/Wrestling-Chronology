@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": "2026-11-04T15:27:46.781Z",
+  "companies": {
+    "aew": {
+      "revision": 1793773747,
+      "sha256": "4ccff4d2b031911ae95e8f11e9686714164ec419ab8af7f6282e7ed75c58008a"
+    },
+    "wwe": {
+      "revision": 1793773808,
+      "sha256": "7b530c4dfbf880edbe05db9ca637c7f8a81068fb58688829aeaca0123535b9c5"
+    },
+    "ecw": {
+      "revision": 1793688894,
+      "sha256": "a8b1fe2732749dc5f1e278b7162a053983f78ab2af7a63b7e1ce82a73a6282b5"
+    },
+    "wcw": {
+      "revision": 1793688894,
+      "sha256": "234430c98793f69706995cebaa55ae8ce673dbdf729b781a489decc1e42247a2"
+    },
+    "tna": {
+      "revision": 1793773877,
+      "sha256": "630a74f1f84bfd269dde1a9dc2dae8c148eaef5be6f44154ed249288b1304a14"
+    },
+    "roh": {
+      "revision": 1793688894,
+      "sha256": "cb48e3a1c05a39afeb3551b41b9a4b8a07dac696091700a60e44a205739ec62b"
+    },
+    "njpw": {
+      "revision": 1793762115,
+      "sha256": "6bc3b74b322a5e67f0df20b2c89684f02a4b221a975a1d636bbcda85aebb5610"
+    },
+    "nxt": {
+      "revision": 1793773983,
+      "sha256": "6ce9dabc890ace58ed91b25a48e09bddf8ef2d567fab38c5e8e9d324788c32e9"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# Personal runtime state (watch history, favorites, settings)
+data/state.json
+
+# Local archives and logs
+*.zip
+*.log
+
+# Tooling caches
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
