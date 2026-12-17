@@ -32,7 +32,7 @@ const APP_REPO = 'https://github.com/deklol/Wrestling-Chronology';
 
 const COMPANIES = {
   wwe: {
-    id: 'wwe', name: 'WWF / WWE', short: 'WWE', period: '1985–2026', file: 'wwe.json',
+    id: 'wwe', name: 'WWF / WWE', short: 'WWE', period: '1984–2026', file: 'wwe.json',
     accent: '#f17385', primary: '#a12d45', surface: '#1c2034', hero: 'wwe.jpg',
   },
   wcw: {
@@ -69,7 +69,7 @@ const COMPANIES = {
 // placed after the weekly programmes and before PPVs.
 const SHOW_ORDER = [
   'All Nighter', 'Saturday Night', 'Worldwide', 'Pro', 'Power Hour', 'Main Event',
-  'Prime', 'Raw', 'SmackDown', 'Heat', 'Hardcore TV', 'ECW on TNN', 'Impact',
+  'Prime', 'Superstars', 'Raw', 'SmackDown', 'Heat', 'Hardcore TV', 'ECW on TNN', 'Impact',
   'Weekly PPV', 'Nitro', 'Thunder', 'Clash of the Champions', 'PPV',
 ];
 const showRank = (show) => {
@@ -613,6 +613,108 @@ function streamYtdlpDownload(req, res, company, id, index) {
 /* API actions                                                         */
 /* ------------------------------------------------------------------ */
 
+function mergeCataloguePack(remoteBuffer, localBuffer) {
+  let remote;
+  let local;
+  try {
+    remote = JSON.parse(remoteBuffer.toString('utf8'));
+    local = JSON.parse(localBuffer.toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!remote || !local || !remote.catalogue || !local.catalogue) return null;
+  if (!Array.isArray(remote.catalogue.episodes) || !Array.isArray(local.catalogue.episodes)) return null;
+
+  const remoteEpisodes = remote.catalogue.episodes;
+  const remoteIds = new Set(remoteEpisodes.map((episode) => episode && episode.id));
+  const mergedEpisodes = [...remoteEpisodes];
+  let kept = 0;
+  for (const episode of local.catalogue.episodes) {
+    if (!episode || !episode.id || remoteIds.has(episode.id)) continue;
+    mergedEpisodes.push(episode);
+    kept += 1;
+  }
+
+  // Upstream matches files from the 1999 collection by date, which attaches
+  // WWF Superstars recordings to Heat episodes. Keep them on the Superstars shelf.
+  const isMisplacedSuperstarsSource = (source) => {
+    if (!source || source.type !== 'archive') return false;
+    try {
+      const decoded = decodeURIComponent(source.url || '');
+      return decoded.includes('/wwf-1999-complete-collection/') && /WWF Superstars\.mp4$/i.test(decoded);
+    } catch {
+      return false;
+    }
+  };
+  for (const episode of mergedEpisodes) {
+    if (episode && episode.show === 'Heat' && Array.isArray(episode.sources)) {
+      episode.sources = episode.sources.filter((source) => !isMisplacedSuperstarsSource(source));
+    }
+  }
+  mergedEpisodes.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+  if (!remote.sources) remote.sources = {};
+  if (!remote.sources.archive) remote.sources.archive = {};
+  if (!Array.isArray(remote.sources.archive.collections)) remote.sources.archive.collections = [];
+  const remoteCols = remote.sources.archive.collections;
+  const localCols = local.sources && local.sources.archive && Array.isArray(local.sources.archive.collections)
+    ? local.sources.archive.collections
+    : [];
+  const colsById = new Map(remoteCols.map((collection) => [collection.id, collection]));
+  for (const localCol of localCols) {
+    if (!localCol || !localCol.id) continue;
+    const remoteCol = colsById.get(localCol.id);
+    if (!remoteCol) {
+      remoteCols.push(localCol);
+      colsById.set(localCol.id, localCol);
+      continue;
+    }
+    if (localCol.overrides && typeof localCol.overrides === 'object') {
+      remoteCol.overrides = remoteCol.overrides && typeof remoteCol.overrides === 'object' ? remoteCol.overrides : {};
+      for (const [key, value] of Object.entries(localCol.overrides)) {
+        if (!(key in remoteCol.overrides)) remoteCol.overrides[key] = value;
+      }
+    }
+  }
+
+  const remoteAssignments = remote.catalogue.sourceAssignments && typeof remote.catalogue.sourceAssignments === 'object'
+    ? remote.catalogue.sourceAssignments
+    : {};
+  if (local.catalogue.sourceAssignments && typeof local.catalogue.sourceAssignments === 'object') {
+    for (const [key, value] of Object.entries(local.catalogue.sourceAssignments)) {
+      if (!(key in remoteAssignments)) remoteAssignments[key] = value;
+    }
+  }
+  remote.catalogue.sourceAssignments = remoteAssignments;
+
+  if (Array.isArray(local.retiredSources)) {
+    const retired = new Set(Array.isArray(remote.retiredSources) ? remote.retiredSources : []);
+    for (const item of local.retiredSources) retired.add(item);
+    remote.retiredSources = [...retired];
+  }
+  const localExcluded = local.sources && Array.isArray(local.sources.excludedRecordings)
+    ? local.sources.excludedRecordings
+    : [];
+  if (localExcluded.length && remote.sources) {
+    const excluded = Array.isArray(remote.sources.excludedRecordings) ? remote.sources.excludedRecordings : [];
+    const seen = new Set(excluded.map((item) => item && item.source));
+    for (const item of localExcluded) {
+      if (item && !seen.has(item.source)) {
+        excluded.push(item);
+        seen.add(item.source);
+      }
+    }
+    remote.sources.excludedRecordings = excluded;
+  }
+
+  remote.catalogue.episodes = mergedEpisodes;
+  const text = (JSON.stringify(remote, null, 2) + '\n').replace(
+    /[\u007f-\uffff]/g,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+  return { buffer: Buffer.from(text, 'utf8'), kept };
+}
+
 async function refreshCatalogue() {
   const response = await fetch(MANIFEST_URL, {
     headers: { 'User-Agent': `WrestlingChronologyPC/${VERSION}`, 'Cache-Control': 'no-cache' },
@@ -655,11 +757,13 @@ async function refreshCatalogue() {
       if (expectedBytes && Math.abs(buffer.length - expectedBytes) > 2) {
         throw new Error(`size mismatch (${buffer.length} vs ${expectedBytes})`);
       }
+      const merged = local ? mergeCataloguePack(buffer, local) : null;
+      const output = merged ? merged.buffer : buffer;
       const tmp = `${target}.download`;
-      fs.writeFileSync(tmp, buffer);
+      fs.writeFileSync(tmp, output);
       fs.rmSync(target, { force: true });
       fs.renameSync(tmp, target);
-      updated.push({ id, bytes: buffer.length });
+      updated.push({ id, bytes: output.length, keptLocal: merged ? merged.kept : 0 });
     } catch (error) {
       errors.push({ id, error: error.message });
     }

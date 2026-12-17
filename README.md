@@ -18,7 +18,7 @@ Requires [Node.js](https://nodejs.org/) 18 or newer. No npm packages, no build s
 
 ## What it does
 
-- **Everything in the upstream catalogue** — 8,554 WWF/WWE recordings plus WCW, ECW, TNA, AEW, ROH, NJPW and NXT, from 1983 to today.
+- **Everything in the upstream catalogue** — 9,637 WWF/WWE recordings, including the WWF/WWE Superstars shelf (1984–2001 and 2009–2016) sourced from Internet Archive, plus WCW, ECW, TNA, AEW, ROH, NJPW and NXT, from 1983 to today.
 - **Year → month → show browsing** with counts, filters, extras toggle (pre-1997 WCW), unwatched-only mode and per-year search.
 - **Chronological autoplay** with a countdown, queue sidebar, previous/next and resume where you stopped. The ←/→ skip step is configurable (5/10/15/30 seconds).
 - **Direct Internet Archive playback** in a custom HTML5 player: seek, speed, volume, fullscreen, picture modes, multi-part recordings.
@@ -28,7 +28,7 @@ Requires [Node.js](https://nodejs.org/) 18 or newer. No npm packages, no build s
 - **Favorites** — heart any episode card, row or watch page; the Favorites tab lists them newest-first with a count and total runtime.
 - **Local watch history** (resume positions, watched marks, hours viewed) stored in `data/state.json`.
 - **Global search** with Ctrl+K, plus a Shuffle button for a random recording.
-- **Source updates** — Settings → *Check for source updates* pulls revised catalogue JSON from the upstream repository (metadata only, never video).
+- **Source updates** — Settings → *Check for source updates* pulls revised catalogue JSON from the upstream repository (metadata only, never video) while keeping locally added episodes such as Superstars.
 
 ## Keyboard
 

@@ -100,6 +100,7 @@ function prettyShow(show, year = 0) {
     if (year && year < 1992) return 'World Championship Wrestling';
     if (year === 1992) return 'WCW TV / Saturday Night';
   }
+  if (show === 'Superstars' && S.company === 'wwe') return year && year >= 2009 ? 'WWE Superstars' : 'WWF Superstars';
   return show;
 }
 
